@@ -6,8 +6,8 @@ molecular docking and molecular dynamics simulations"** (manuscript:
 `槲皮素ICH铁死亡计算论文初稿_Antioxidants版--文献更新_20261211+1.docx`).
 
 This repository contains all analysis scripts and the complete molecular
-dynamics (MD) workflow. Companion raw data are archived in Zenodo (DOI
-placeholder: `[ZENODO_DOI_TO_BE_INSERTED]`).
+dynamics (MD) workflow. Companion raw data are archived in Zenodo
+(DOI: 10.5281/zenodo.25079704).
 
 ## Repository structure
 
@@ -53,5 +53,5 @@ github_repo/
 
 ## References
 
-- Data archive: Zenodo, DOI `[ZENODO_DOI_TO_BE_INSERTED]`
-- Manuscript version: `...--文献更新_20261211+1.docx`
+- Data archive: Zenodo, DOI 10.5281/zenodo.25079704
+- Manuscript version: `...--文献更新_20261211+2.docx`
