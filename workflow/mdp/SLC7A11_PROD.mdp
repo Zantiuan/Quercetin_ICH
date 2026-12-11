@@ -1,0 +1,54 @@
+; ============================================================================
+; 体系② Quercetin + SLC7A11（PDB 7P9U, chain B，跨膜转运蛋白，POPC 膜）
+; 阶段：无约束生产模拟 100 ns —— 生产模拟阶段（所有报告指标基于此轨迹）
+; 前置：已完成 NPT 平衡；无位置约束（不设 POSRES）
+; 运行：
+;   gmx grompp -f SLC7A11_PROD.mdp -c SLC7A11_NPT.gro -t SLC7A11_NPT.cpt -e SLC7A11_NPT.edr -p topol.top -o topol.tpr
+;   gmx mdrun -deffn SLC7A11_PROD.mdp -cpt 120
+; ============================================================================
+
+; ---- 积分 ----
+integrator = md
+dt         = 0.002            ; 2 fs
+nsteps     = 50000000         ; 0.002 ps x 50,000,000 = 100 ns
+
+; ---- 温度耦合：v-rescale，300 K ----
+tcoupl     = v-rescale
+tc-grps    = System
+tau_t      = 0.1
+ref_t      = 300
+
+; ---- 压力耦合：Parrinello-Rahman，半各向异性 ----
+;   ref_p1：xy 面内压力参考（膜面积方向）
+;   ref_p2：z 方向压力参考（膜厚度方向）
+pcoupl        = Parrinello-Rahman
+pcoupltype    = semiisotropic
+tc-grps       = Protein_Leaflet1 Protein_Leaflet2
+ref_p1        = 1.0 1.0
+ref_p2        = 1.0
+tau_p         = 5.0 5.0
+
+; ---- 初始速度：生产模拟从平衡轨迹续算，不再生成 ----
+gen-vel    = no
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 输出频率 ----
+nstlog        = 1000
+nstenergy     = 1000
+nstxout       = 10000          ; 每 20 ps 存一帧坐标

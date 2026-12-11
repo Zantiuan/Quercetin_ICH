@@ -1,0 +1,51 @@
+; ============================================================================
+; 体系① Quercetin + KEAP1（PDB 7K2N, chain A，可溶性 Kelch 结构域）
+; 阶段：无约束生产模拟 50 ns —— 生产模拟阶段（所有报告指标基于此轨迹）
+; 前置：已完成 NPT 平衡；无位置约束（不设 POSRES）
+; 运行：
+;   gmx grompp -f KEAP1_PROD.mdp -c KEAP1_NPT.gro -t KEAP1_NPT.cpt -e KEAP1_NPT.edr -p topol.top -o topol.tpr
+;   gmx mdrun -deffn KEAP1_PROD.mdp -cpt 60
+; ============================================================================
+
+; ---- 积分 ----
+integrator = md
+dt         = 0.002            ; 2 fs
+nsteps     = 25000000         ; 0.002 ps x 25,000,000 = 50 ns
+
+; ---- 温度耦合：v-rescale，300 K ----
+tcoupl     = v-rescale
+tc-grps    = System
+tau_t      = 0.1
+ref_t      = 300
+
+; ---- 压力耦合：Parrinello-Rahman，1 bar，各向同性 ----
+pcoupl        = Parrinello-Rahman
+pcoupltype    = isotropic
+tc-grps       = System
+ref_p         = 1.0 1.0
+tau_p         = 2.0
+
+; ---- 初始速度：生产模拟从平衡轨迹续算，不再生成 ----
+gen-vel    = no
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 输出频率 ----
+nstlog        = 1000
+nstenergy     = 1000
+nstxout       = 5000           ; 每 10 ps 存一帧坐标

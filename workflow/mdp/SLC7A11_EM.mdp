@@ -1,0 +1,43 @@
+; ============================================================================
+; 体系② Quercetin + SLC7A11（PDB 7P9U, chain B，跨膜转运蛋白）
+; 阶段：能量最小化（steepest descent）—— 平衡阶段（非生产模拟）
+; 溶剂：TIP3P 水 + 0.15 M NaCl，POPC 磷脂双分子层
+; 运行：
+;   gmx grompp -f SLC7A11_EM.mdp -c SLC7A11_solv.gro -p topol.top -o topol.tpr
+;   gmx mdrun -deffn SLC7A11_EM.mdp
+; 注意：蛋白必须沿 z 轴（膜法向）取向后再搭建体系（见 membrane_setup 脚本）
+; ============================================================================
+
+; ---- 积分 ----
+integrator   = sd              ; steepest descent（最速下降法）
+nsteps       = 5000           ; 膜体系建议适当增加步数（如 10000）
+dt           = 0.002          ; 2 fs
+tolerance    = 100            ; 能量收敛容差（kJ mol-1 nm-1）
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 控温控压：EM 阶段不施加 ----
+tcoupl = no
+pcoupl = no
+
+; ---- 初始速度：EM 不生成 ----
+gen-vel = no
+
+; ---- 输出频率 ----
+nstlog     = 100
+nstenergy = 100

@@ -1,0 +1,44 @@
+; ============================================================================
+; 体系③ Quercetin + TFR1（PDB 1CX8，胞外域同源二聚体，chains A + B）
+; 阶段：能量最小化（steepest descent）—— 平衡阶段（非生产模拟）
+; 体系类型：可溶性蛋白（胞外域二聚体），各向同性压力耦合，同 KEAP1 路线
+; 溶剂：TIP3P/SPC 水 + 0.15 M NaCl
+; 运行：
+;   gmx grompp -f TFR1_EM.mdp -c TFR1_solv.gro -p topol.top -o topol.tpr
+;   gmx mdrun -deffn TFR1_EM.mdp
+; 注意：受体为 1CX8 的生物学组装 1（A/B 同源二聚体），盒子需足够大以容纳二聚体
+; ============================================================================
+
+; ---- 积分 ----
+integrator   = sd              ; steepest descent（最速下降法）
+nsteps       = 5000           ; 二聚体体系较大，能量未收敛可增至 10000
+dt           = 0.002          ; 2 fs
+tolerance    = 100            ; 能量收敛容差（kJ mol-1 nm-1）
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 控温控压：EM 阶段不施加 ----
+tcoupl = no
+pcoupl = no
+
+; ---- 初始速度：EM 不生成 ----
+gen-vel = no
+
+; ---- 输出频率 ----
+nstlog     = 100
+nstenergy = 100

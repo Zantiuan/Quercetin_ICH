@@ -1,0 +1,63 @@
+; ============================================================================
+; 体系② Quercetin + SLC7A11（PDB 7P9U, chain B，跨膜转运蛋白，POPC 膜）
+; 阶段：NPT 平衡 200 ps（约束蛋白重原子）—— 平衡阶段（非生产模拟）
+; 膜体系：半各向异性（semiisotropic）压力耦合
+;   xy 面内 1 bar（维持膜面积），z 方向 1 bar
+;   tc-grps 需给出两个压力参考组（上下叶），
+;   用 gmx make_ndx / gmx select 创建 Protein_Leaflet1、Protein_Leaflet2
+;   （按 z 坐标将膜脂与蛋白残基分为上下两组，见 membrane_setup 脚本）
+; 运行：
+;   gmx grompp -f SLC7A11_NPT.mdp -c SLC7A11_NVT.gro -r SLC7A11_NVT.gro -t SLC7A11_NVT.cpt -p topol.top -o topol.tpr
+;   gmx mdrun -deffn SLC7A11_NPT.mdp
+; ============================================================================
+
+; ---- 积分 ----
+integrator = md
+dt         = 0.002            ; 2 fs
+nsteps     = 100000           ; 0.002 ps x 100000 = 200 ps
+
+; ---- 位置约束（蛋白重原子） ----
+define     = -DPOSRES
+
+; ---- 温度耦合：v-rescale，300 K ----
+tcoupl     = v-rescale
+tc-grps    = System
+tau_t      = 0.1
+ref_t      = 300
+
+; ---- 压力耦合：Parrinello-Rahman，半各向异性 ----
+;   ref_p1：xy 面内压力参考（膜面积方向）
+;   ref_p2：z 方向压力参考（膜厚度方向）
+pcoupl        = Parrinello-Rahman
+pcoupltype    = semiisotropic
+tc-grps       = Protein_Leaflet1 Protein_Leaflet2
+ref_p1        = 1.0 1.0
+ref_p2        = 1.0
+tau_p         = 5.0 5.0
+
+; ---- 初始速度 ----
+gen-vel    = yes
+gen-temp   = 300
+gen-seed   = 1990711
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 输出频率 ----
+nstlog     = 1000
+nstenergy = 1000
+nstxout    = 10000             ; 每 20 ps 存一帧坐标

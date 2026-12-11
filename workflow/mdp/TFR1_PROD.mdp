@@ -1,0 +1,54 @@
+; ============================================================================
+; 体系③ Quercetin + TFR1（PDB 1CX8，胞外域同源二聚体，chains A + B）
+; 阶段：无约束生产模拟（预模拟/pilot run）—— 生产模拟阶段
+;   本运行定位为 TFR1 的 MD 预模拟（pilot）：验证二聚体体系在
+;   对接姿态下的动态稳定性；如需用于文章最终结论，可延长至 50 ns。
+; 前置：已完成 NPT 平衡；无位置约束（不设 POSRES）
+; 运行：
+;   gmx grompp -f TFR1_PROD.mdp -c TFR1_NPT.gro -t TFR1_NPT.cpt -e TFR1_NPT.edr -p topol.top -o topol.tpr
+;   gmx mdrun -deffn TFR1_PROD.mdp -cpt 60
+; 说明：当前 nsteps 对应 10 ns 预模拟；延长时修改 nsteps 即可（如 50 ns = 25,000,000）
+; ============================================================================
+
+; ---- 积分 ----
+integrator = md
+dt         = 0.002            ; 2 fs
+nsteps     = 5000000          ; 0.002 ps x 5,000,000 = 10 ns（预模拟/pilot）
+
+; ---- 温度耦合：v-rescale，300 K ----
+tcoupl     = v-rescale
+tc-grps    = System
+tau_t      = 0.1
+ref_t      = 300
+
+; ---- 压力耦合：Parrinello-Rahman，1 bar，各向同性 ----
+pcoupl        = Parrinello-Rahman
+pcoupltype    = isotropic
+tc-grps       = System
+ref_p         = 1.0 1.0
+tau_p         = 2.0
+
+; ---- 初始速度：生产模拟从平衡轨迹续算，不再生成 ----
+gen-vel    = no
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 输出频率 ----
+nstlog        = 1000
+nstenergy     = 1000
+nstxout       = 5000           ; 每 10 ps 存一帧坐标

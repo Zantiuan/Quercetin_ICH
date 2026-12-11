@@ -1,0 +1,56 @@
+; ============================================================================
+; 体系② Quercetin + SLC7A11（PDB 7P9U, chain B，跨膜转运蛋白，POPC 膜）
+; 阶段：NVT 平衡 200 ps（约束蛋白重原子）—— 平衡阶段（非生产模拟）
+; 前置：已完成 EM；topol.top 中需包含：
+;   #ifdef POSRES
+;   #include "posrestr.itp"
+;   #endif
+;   posrestr.itp 由 gmx genrestr -fc 1000 1000 1000 生成（作用于蛋白重原子）
+; 运行：
+;   gmx grompp -f SLC7A11_NVT.mdp -c SLC7A11_EM.gro -r SLC7A11_EM.gro -p topol.top -o topol.tpr
+;   gmx mdrun -deffn SLC7A11_NVT.mdp
+; ============================================================================
+
+; ---- 积分 ----
+integrator = md
+dt         = 0.002            ; 2 fs
+nsteps     = 100000           ; 0.002 ps x 100000 = 200 ps
+
+; ---- 位置约束（蛋白重原子） ----
+define     = -DPOSRES
+
+; ---- 温度耦合：v-rescale，300 K ----
+tcoupl     = v-rescale
+tc-grps    = System
+tau_t      = 0.1
+ref_t      = 300
+
+; ---- 压力耦合：NVT 无 ----
+pcoupl     = no
+
+; ---- 初始速度 ----
+gen-vel    = yes
+gen-temp   = 300
+gen-seed   = 1990711
+
+; ---- 边界条件与截断 ----
+pbc           = xyz
+cutoff-scheme = Verlet
+vdwtype       = cutoff
+rlist         = 1.0
+rvdw          = 1.0
+rcoulomb      = 1.0
+coulombtype   = PME
+pme_tolerance = 1e-5
+fourierspacing = 0.12
+
+; ---- 约束：氢键 LINCS ----
+constraint-algorithm = lincs
+constraints          = h-bonds
+lincs_iter           = 1
+lincs_order          = 4
+
+; ---- 输出频率 ----
+nstlog     = 1000
+nstenergy = 1000
+nstxout    = 10000             ; 每 20 ps 存一帧坐标
